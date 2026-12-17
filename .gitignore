@@ -1,0 +1,14 @@
+# Large downloads and intermediate files (recreated by run_all.sh)
+pfam/
+work/
+__pycache__/
+*.pyc
+# LaTeX build files
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.blg
+manuscript/*.fls
+manuscript/*.fdb_latexmk
+manuscript/*.synctex.gz
+matrices/reference/

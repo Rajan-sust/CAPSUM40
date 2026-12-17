@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use CAPSUM40, please cite the article below."
+title: "CAPSUM40: a clan-validated amino acid substitution matrix from Pfam"
+type: software
+license: MIT
+authors:
+  - family-names: Raju
+    given-names: Rajan Saha
+    affiliation: "Shahjalal University of Science and Technology"
+  - family-names: Rahman
+    given-names: Mohammad Shahidur
+    affiliation: "Shahjalal University of Science and Technology"
+repository-code: "https://github.com/USERNAME/capsum40"
+keywords:
+  - substitution matrix
+  - BLOSUM
+  - Pfam
+  - homology search
+preferred-citation:
+  type: article
+  title: "CAPSUM40: a clan-validated amino acid substitution matrix from Pfam improves remote homology detection over BLOSUM62"
+  authors:
+    - family-names: Raju
+      given-names: Rajan Saha
+    - family-names: Rahman
+      given-names: Mohammad Shahidur
+  year: 2026
+  notes: "Manuscript submitted"

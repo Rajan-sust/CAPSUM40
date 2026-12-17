@@ -1,0 +1,309 @@
+% CAPSUM40 manuscript -- LaTeX source
+% Laid out as a Bioinformatics Original Paper (structured abstract, numbered
+% sections, author-year citations). To submit, move the body into the journal's
+% own template (OUP "bioinfo" class); section and float structure carry over.
+%
+% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+%   or:   latexmk -pdf main
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}   % Times New Roman text and maths
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage[round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{authblk}
+\usepackage{setspace}
+
+\setcitestyle{authoryear,round,aysep={,},yysep={;}}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+
+% ---------------------------------------------------------------------------
+% Reading marks. \nrf flags a citation whose paper was checked only against
+% its abstract and record. Verify each against the paper, then turn the marks
+% off with \showcheckmarksfalse (or delete the \nrf commands).
+\newif\ifshowcheckmarks
+\showcheckmarkstrue
+\newcommand{\nrf}{\ifshowcheckmarks\textcolor{gray}{\,(not read in full)}\fi}
+% Placeholders still to be filled before submission.
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+% ---------------------------------------------------------------------------
+
+\newcommand{\capsum}{CAPSUM40}
+% Repository link: replace USERNAME with your GitHub user name once the repository is public.
+\newcommand{\repourl}{\url{https://github.com/USERNAME/capsum40}}
+
+\title{\capsum: a clan-validated amino acid substitution matrix from Pfam improves remote homology detection over BLOSUM62}
+\renewcommand\Authfont{\normalsize}
+\renewcommand\Affilfont{\small\itshape}
+\author[1,2,*]{Rajan Saha Raju}
+\author[1]{Mohammad Shahidur Rahman}
+\affil[1]{Department of Computer Science \& Engineering, Shahjalal University of Science and Technology, Sylhet - 3114, Bangladesh}
+\affil[2]{ICT Cell, Shahjalal University of Science and Technology, Sylhet - 3114, Bangladesh}
+\affil[*]{Corresponding author: Rajan Saha Raju, \todo{e-mail}}
+\date{}
+
+\begin{document}
+\maketitle
+\doublespacing
+
+\noindent\textbf{Article type:} Original Paper (Sequence analysis)\\
+\textbf{Running title:} A Pfam-derived matrix for remote homology search\\
+\textbf{Keywords:} substitution matrix; BLOSUM; Pfam; homology search; relative entropy; remote homology
+
+% ===========================================================================
+\begin{abstract}
+\noindent\textbf{Motivation:} BLOSUM62 remains the default scoring matrix for protein sequence search more than three decades after it was derived from the BLOCKS database. Newer matrices report gains, but these are often measured on benchmarks that share families with the training data, or without tuning gap penalties for each matrix.
+
+\medskip
+\noindent\textbf{Results:} We derived 12 candidate matrices from Pfam 39.0 seed alignments under three counting schemes, holding out whole Pfam clans for validation (215 clans) and testing (375 clans). Each matrix, and five classic matrices, was evaluated by exhaustive Smith--Waterman search with gap penalties tuned on the validation clans. The best validated matrix, \capsum{} (BLOSUM-style clustering at 40\% identity with a per-family weight cap; relative entropy 0.41~bits), was then scored once on 800 queries from 160 test clans. Compared with BLOSUM62 at its tuned gap penalties, \capsum{} recovered 1.5 percentage points more same-family homologs before the first false positive (95\% CI 0.8--2.3) and 16.6\% more cross-family homologs from the same clan before the fifth false positive (95\% CI 2.0--32.9\%). Matrices built the standard way from the same data performed equally well, indicating that the gain comes from current alignment data and lower relative entropy rather than from the weighting scheme. Counting only sequence pairs within a fixed identity window did not improve on clustering.
+
+\medskip
+\noindent\textbf{Availability and implementation:} \capsum{} in NCBI format, its background frequencies, and the code and data splits needed to reproduce all results are available at \repourl.
+
+\medskip
+\noindent\textbf{Contact:} Rajan Saha Raju, \todo{e-mail}
+\end{abstract}
+
+% ===========================================================================
+\section{Introduction}
+
+Amino acid substitution matrices assign a score to every pair of residues and so decide which alignments a search tool reports. Almost all are log-odds matrices, $s(a,b)=\log[q(a,b)/p(a)p(b)]$, where $q(a,b)$ is the frequency with which $a$ and $b$ are aligned in true homologs and $p$ is the background frequency of each residue. A matrix of this form is optimal for finding alignments whose pair frequencies match $q$, and its relative entropy $H$, the expected score per aligned pair in bits, measures the divergence it is tuned to \citep{altschul1991}\nrf.
+
+The BLOSUM series counted substitutions in ungapped blocks of the BLOCKS database, clustering sequences above a chosen identity so that close relatives are counted once \citep{henikoff1992}\nrf. BLOSUM62 became the default in BLAST and most other tools. Model-based alternatives estimate a rate matrix from alignments of varying divergence and extrapolate it to any distance, as in the VTML series \citep{muller2002}\nrf.
+
+Several lines of work have tried to replace BLOSUM62. BLOSUM62 itself was computed with a clustering error. The corrected matrix initially appeared to search worse \citep{styczynski2008}\nrf, but a later re-analysis that fixed further errors found corrected matrices better on most ASTRAL releases \citep{hess2016}\nrf. PFASUM, built from Pfam seed alignments, outperformed BLOSUM, PAM and VTML matrices of matching relative entropy in most ASTRAL tests \citep{keul2017}\nrf. MIQS was obtained by searching the space spanned by existing matrices for the point that best detects distant homologs \citep{yamada2014}\nrf, and also improved LAST \citep{lim2016}\nrf. Structure-informed matrices have been derived from contacting residue pairs \citep{jia2021}\nrf{} and from structural alignments of AlphaFold models. In the largest such study, AFSM and most of 18 matrices performed within a few percent of BLOSUM62 on SCOPe and CATH \citep{buschmann2026}.
+
+Two further approaches leave the fixed matrix in place. Composition-based adjustment rescales a standard matrix to the residue composition of the sequences compared \citep{yu2005}\nrf, and is beneficial in general database search \citep{altschul2005}\nrf. Other methods replace the $20\times20$ table with structural alphabets \citep{vankempen2023}\nrf{} or with position-specific scores from protein language-model embeddings \citep{kaminski2023,pantolini2024,liu2024}\nrf. These are much more sensitive for remote homologs but far more costly per comparison.
+
+A fixed matrix therefore still matters for the bulk of sequence search, but claims of improvement are hard to compare. Training and test proteins often come from overlapping families, gap penalties are not always tuned per matrix, and differences are rarely given with confidence intervals. Here we build candidate matrices from current Pfam data while holding out whole clans, choose both the matrix and its gap penalties on validation clans only, and report paired, bootstrapped differences on untouched test clans. We ask three questions: whether a matrix from current Pfam data beats BLOSUM62 under these conditions, which relative entropy is best for remote homology, and whether counting substitutions only in the twilight-zone identity range beats standard clustering.
+
+% ===========================================================================
+\section{Methods}
+
+\subsection{Data and clan-level split}
+Seed alignments and clan assignments were taken from Pfam release 39.0, which lists 53\,275 families, 17\,432 of them in 1\,074 clans. All clans contain at least two families. Clans were assigned at random (seed 20261216) to a test set (375 clans, 8\,227 families) and a validation set (215 clans, 3\,159 families). The remaining clans and all families without a clan (41\,889 families) formed the training set. Because whole clans are held out, no test or validation family has a relative in the training data that Pfam recognises.
+
+\subsection{Preprocessing of training alignments}
+For each training family, at most 150 seed sequences were kept, sampled at random from larger families. Only Pfam match columns (upper-case residues and gap characters) were used, and of these only core columns in which at least 50\% of sequences have a residue. Pairwise identity was computed over positions where both sequences have a residue, and pairs with fewer than 20 such positions were discarded. Each sequence received a redundancy weight $w=1/n_{80}$, where $n_{80}$ is the number of family members (itself included) at $\geq$80\% identity. Families with more than 4\,000 eligible pairs were sub-sampled to 4\,000 pairs, with weights scaled by the sampling ratio.
+
+\subsection{Counting schemes}
+Three schemes were applied to the same pairs.
+\begin{enumerate}
+\item \textbf{Identity window (W).} A pair contributes only if its identity lies in a window $[\mathit{lo},\mathit{hi})$, with weight $w_iw_j$. Each family's total weight is capped at 20 effective pairs. Eight windows were used, from 10--25\% to 50--70\%.
+\item \textbf{Pfam-BLOSUM (PB).} Sequences are clustered by single linkage at identity threshold $t$ (45, 50, 62 or 80\%). Every pair of sequences in different clusters $A$ and $B$ contributes with weight $1/(|A|\cdot|B|)$, as in BLOSUM, with no family cap.
+\item \textbf{Capped Pfam-BLOSUM (PBC).} As PB, at $t=40$, 45, 50 or 62\%, with each family's total weight capped at 50 effective pairs. \capsum{} is PBC at $t=40\%$.
+\end{enumerate}
+
+\subsection{Log-odds scores}
+Weighted counts $c(a,b)$ over the 20 standard residues were symmetrised and normalised to target frequencies $q(a,b)$, with background $p(a)=\sum_b q(a,b)$. Scores in half-bits were
+\begin{equation}
+s(a,b)=\operatorname{round}\!\left[\,2\log_2\frac{q(a,b)}{p(a)\,p(b)}\right].
+\end{equation}
+For every integer matrix, including the classic ones, the ungapped scale $\lambda$ was found by solving
+\begin{equation}
+\sum_{a,b}p(a)\,p(b)\,e^{\lambda s(a,b)}=1
+\end{equation}
+under the Pfam training background, and the relative entropy was computed from the implied target frequencies:
+\begin{equation}
+H=\frac{1}{\ln 2}\sum_{a,b}p(a)\,p(b)\,e^{\lambda s(a,b)}\,\lambda\,s(a,b).
+\end{equation}
+This puts all matrices on one scale, so $H$ for BLOSUM62 (0.56~bits) differs from the value under its own background. Scores for ambiguity codes in the distributed file were computed from pooled frequencies (B from D and N, Z from E and Q); X scores $-1$ and the stop symbol takes the matrix minimum.
+
+\subsection{Remote homology benchmark}
+Each family in the held-out clans contributed up to three full seed domain sequences (all residues of the seed entry, upper-cased) of 50--600 residues. The validation database comprised 120 randomly chosen validation clans (1\,841 families, 5\,283 sequences) and the test database 160 randomly chosen test clans (2\,717 families, 7\,940 sequences). Queries (300 for validation, 800 for test) were drawn at random from sequences whose family had at least two members in the database.
+
+Every query was aligned to every database sequence by full Smith--Waterman local alignment (parasail 1.3.4, striped saturating SIMD). Hits were ranked per query by $\lambda S-\ln n$, where $S$ is the raw score and $n$ the target length, which orders hits as an E-value would. Two tiers were scored from the same alignments. In the \emph{family tier}, other members of the query's family are true positives. In the \emph{clan tier}, members of other families in the query's clan are true positives and same-family hits are ignored. In both tiers, hits from other clans are false positives, and the query itself is excluded.
+
+\subsection{Performance measures and model selection}
+Per query, we recorded the fraction of true positives ranked above the first and above the fifth false positive, and averaged over queries. We also ranked all query--target pairs together and recorded the fraction of true positives found at false-positive rates (FPR) of 0.1\% and 1\%. Together with both tiers this gave six validation measures: family sensitivity to the 1st and 5th false positive and at 1\% FPR, and clan sensitivity to the 5th false positive and at 0.1\% and 1\% FPR.
+
+Each of the 17 matrices (12 trained, plus BLOSUM45, BLOSUM50, BLOSUM62, PAM250 and VTML80) was evaluated at 12 gap settings, open 8--13 and extend 1--2 in parasail's convention, multiplied by 1.5 for the third-bit matrices (BLOSUM45, BLOSUM50, PAM250). For each matrix, the gap setting with the best mean rank over the six measures was kept, and the matrix with the best mean rank among the 17 was selected. The test set was then scored once, for the selected matrix, the closest alternatives and the classic matrices, with all settings fixed. BLOSUM62 was also scored at the common setting 11/1.
+
+\subsection{Statistics}
+Differences between matrices on the test set were computed per query and summarised by the mean paired difference. 95\% confidence intervals came from 5\,000 bootstrap resamples of queries (4\,000 for differences expressed relative to BLOSUM62). Classic matrices were taken from Biopython 1.88 (BLOSUM, PAM) and the MMseqs2 distribution (VTML80).
+
+% ===========================================================================
+\section{Results}
+
+\subsection{Pfam-trained matrices of low relative entropy lead on validation}
+Across the 17 matrices, validation performance depended mainly on two things: training data and relative entropy (Fig.~\ref{fig:entropy}). The nine Pfam-trained matrices with $H$ between 0.34 and 0.51~bits held the top nine places by mean rank. In the clan tier, they reached 3.9--4.4\% sensitivity to the fifth false positive, against 3.4--3.6\% for BLOSUM45, BLOSUM50, BLOSUM62 and PAM250. Higher entropy hurt in both tiers. The identity-window matrices fell from 4.2\% (W10--25, $H=0.41$) to 3.3\% (W30--45, $H=0.86$), and VTML80 ($H=1.33$) ranked last in the clan tier at 2.7\%.
+
+Among the leaders, the counting scheme mattered little. \capsum{} had the best mean rank (3.9 of 17), followed by the 15--30\% identity window (4.0), the 10--25\% window (4.2) and uncapped Pfam-BLOSUM at 45\% (4.9). Every leading matrix chose a gap open of 9 or 10 with extend 1. BLOSUM62 ranked 14th (mean rank 13.8), with its best setting at 12/1. Table~\ref{tab:validation} lists the validation results of all 17 matrices.
+
+\begin{table*}[t]
+\centering
+\caption{Validation results. Sensitivities in \%; $H$ in bits under the Pfam training background; gaps in parasail units (open/extend); mean rank over six measures (lower is better). FP, false positive; FPR, false-positive rate.}
+\label{tab:validation}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Matrix & Scheme & $H$ & Gaps & Family, to 1st FP & Clan, to 5th FP & Clan, at 1\% FPR & Mean rank \\
+\midrule
+\textbf{\capsum{} (PBC40)} & Capped Pfam-BLOSUM & 0.41 & 9/1  & 89.7 & 4.17 & 4.16 & \textbf{3.9} \\
+W15--30  & Identity window     & 0.45 & 10/1 & 88.5 & 4.08 & 4.90 & 4.0 \\
+W10--25  & Identity window     & 0.41 & 9/1  & 88.8 & 4.17 & 4.47 & 4.2 \\
+PB45     & Pfam-BLOSUM         & 0.34 & 10/1 & 88.8 & 4.11 & 4.11 & 4.9 \\
+PB50     & Pfam-BLOSUM         & 0.39 & 9/1  & 89.5 & 4.36 & 4.09 & 5.5 \\
+PBC45    & Capped Pfam-BLOSUM  & 0.48 & 9/1  & 89.2 & 3.88 & 4.77 & 5.6 \\
+W20--35  & Identity window     & 0.49 & 10/1 & 89.5 & 4.01 & 4.16 & 5.7 \\
+PB62     & Pfam-BLOSUM         & 0.51 & 11/1 & 87.8 & 3.87 & 4.23 & 7.1 \\
+PBC50    & Capped Pfam-BLOSUM  & 0.51 & 10/1 & 88.8 & 4.00 & 4.27 & 7.2 \\
+PBC62    & Capped Pfam-BLOSUM  & 0.66 & 9/1  & 89.2 & 3.83 & 3.88 & 9.6 \\
+BLOSUM50 & Classic             & 0.48 & 14/2 & 88.2 & 3.56 & 3.69 & 10.5 \\
+BLOSUM45 & Classic             & 0.34 & 14/2 & 88.7 & 3.62 & 3.29 & 11.8 \\
+W25--40  & Identity window     & 0.68 & 10/1 & 87.8 & 3.44 & 4.06 & 12.1 \\
+BLOSUM62 & Classic             & 0.56 & 12/1 & 87.0 & 3.54 & 3.09 & 13.8 \\
+W30--45  & Identity window     & 0.86 & 11/1 & 85.5 & 3.31 & 3.63 & 14.4 \\
+PAM250   & Classic             & 0.30 & 14/2 & 84.8 & 3.45 & 2.54 & 16.0 \\
+VTML80   & Classic             & 1.33 & 10/1 & 83.3 & 2.74 & 2.76 & 16.7 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_entropy_validation.png}
+\caption{Validation sensitivity against relative entropy for 17 matrices. (a)~Family tier: fraction of same-family homologs ranked before the first false positive. (b)~Clan tier: fraction of homologs from other families of the query's clan ranked before the fifth false positive. Each matrix is shown at its own best gap setting. Marker shape gives the matrix family. Validation set: 120 held-out Pfam clans, 5\,283 sequences, 300 queries.}
+\label{fig:entropy}
+\end{figure*}
+
+\subsection{\capsum{} outperforms BLOSUM62 on held-out test clans}
+On the 800 test queries, \capsum{} beat BLOSUM62 on every measure (Table~\ref{tab:test}). In the family tier, it found 92.4\% of same-family homologs before the first false positive, against 90.9\% for BLOSUM62 at its tuned setting. The paired difference was $+1.50$ percentage points (95\% CI 0.75--2.31), or $+1.6\%$ relative (Fig.~\ref{fig:test}a). In the clan tier, sensitivity to the fifth false positive rose from 1.81\% to 2.11\%. The paired difference was $+0.30$ points (95\% CI 0.03--0.60), or $+16.6\%$ relative (95\% CI 2.0--32.9\%; Fig.~\ref{fig:test}b). Pooled clan-tier sensitivity at 1\% FPR was 4.76\% against 3.37\%. Results were the same when BLOSUM62 was run at 11/1 instead of 12/1: $+1.44$ points (0.69--2.19) and $+0.31$ points (0.04--0.59).
+
+\begin{table}[t]
+\centering
+\caption{Test results, 800 queries from 160 held-out clans. Sensitivities in \%.}
+\label{tab:test}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Matrix & Gaps & Family, to 1st FP & Clan, to 5th FP & Clan, 0.1\% FPR & Clan, 1\% FPR \\
+\midrule
+\textbf{\capsum} & 9/1  & \textbf{92.4} & \textbf{2.11} & 0.80 & 4.76 \\
+PB50     & 9/1  & 92.4 & 2.11 & 0.83 & 4.93 \\
+PB45     & 10/1 & 92.4 & 2.11 & 0.70 & 4.33 \\
+W15--30  & 10/1 & 91.8 & 2.04 & 0.60 & 3.88 \\
+BLOSUM50 & 14/2 & 91.4 & 2.01 & 0.47 & 3.18 \\
+BLOSUM45 & 14/2 & 91.1 & 1.92 & 0.56 & 3.74 \\
+BLOSUM62 & 12/1 & 90.9 & 1.81 & 0.49 & 3.37 \\
+BLOSUM62 & 11/1 & 91.0 & 1.81 & 0.58 & 3.72 \\
+PAM250   & 14/2 & 89.6 & 1.57 & 0.64 & 4.29 \\
+VTML80   & 10/1 & 85.4 & 1.18 & 0.35 & 2.60 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The advantage over other classic matrices was smaller. Against BLOSUM50, \capsum{} gained $+1.06$ points in the family tier (0.44--1.75) but only $+0.10$ points in the clan tier ($-0.09$ to 0.28). Against BLOSUM45, the gains were $+1.31$ (0.62--2.00) and $+0.20$ points ($-0.04$ to 0.46). Pooled measures were noisier than per-query ones. At 1\% FPR they placed PAM250 above BLOSUM62, the reverse of every per-query measure.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_test_paired_change.png}
+\caption{Paired change in sensitivity relative to BLOSUM62 (12/1) on the test set. (a)~Family tier, to the first false positive. (b)~Clan tier, to the fifth false positive. Points show the mean per-query difference as a percentage of BLOSUM62's mean; bars show 95\% bootstrap intervals (4\,000 resamples of 800 queries).}
+\label{fig:test}
+\end{figure*}
+
+\subsection{The gain comes from data and entropy, not from the weighting scheme}
+The family weight cap and the identity-window rule were both designed to improve on standard BLOSUM counting. Neither did so measurably. \capsum{} and its uncapped counterpart PB50 differ in only 4 of 210 scores, and their test results were indistinguishable. Paired differences were 0.00 points in the family tier and 0.00 points ($-0.05$ to 0.06) in the clan tier. Against PB45, the differences were 0.00 ($-0.44$ to 0.44) and $+0.01$ points ($-0.18$ to 0.20). The 15--30\% identity window placed second on validation but trailed \capsum{} on test, by 0.62 points in the family tier (0.12--1.12) and 0.07 points in the clan tier ($-0.09$ to 0.24).
+
+\subsection{Properties of \capsum}
+\capsum{} scores range from $-4$ to $+9$ half-bits, with $H=0.41$~bits and $\lambda=0.349$ nats per score unit under its background (Fig.~\ref{fig:matrix}a; full matrix in Supplementary Table~S1). It differs from BLOSUM62 in 113 of 210 scores, each by at most 2 (Fig.~\ref{fig:matrix}b). Eighteen of the 20 identity scores are lower; only C and M are unchanged, and N, D, H, T and W drop by 2. Of the 95 changed substitution scores, 86 rise and 9 fall. The mean substitution score rises from $-1.43$ to $-0.99$, and the expected score per random pair from $-0.47$ to $-0.34$~bits. The largest increases ($+2$) are for C--G, C--H, H--T, I--W and W--V. The matrix therefore rewards identities less and penalises dissimilar exchanges less, as expected for a matrix tuned to more divergent pairs.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_capsum40_matrix.png}
+\caption{The \capsum{} matrix. (a)~Scores in half-bits. (b)~Difference from BLOSUM62 (\capsum{} minus BLOSUM62). Both colour scales are centred on zero.}
+\label{fig:matrix}
+\end{figure*}
+
+% ===========================================================================
+\section{Discussion}
+
+A matrix built from current Pfam seed alignments and tuned to low relative entropy beats BLOSUM62 on clans it has never seen, both for close and for remote homologs, with paired confidence intervals that exclude zero. The size of the gain, about 1.5 points for same-family and 17\% relative for cross-family detection, is in line with earlier reports for PFASUM and MIQS. It also agrees with the recent finding that most modern matrices lie within a few percent of BLOSUM62 \citep{buschmann2026}. A new fixed matrix is an incremental improvement, not a change in what pairwise search can find.
+
+\subsection{What drives the improvement}
+Two factors account for the gain: the training data and the relative entropy. Training data alone is not enough. BLOSUM45 and PAM250 have entropies similar to the leading Pfam matrices but performed clearly worse, so current, curated alignments contribute independently of entropy. Entropy alone is not enough either. Pfam-trained matrices above about 0.6~bits lost ground steadily, and VTML80 at 1.33~bits ranked last. Remote homology detection in this benchmark is best served by $H$ of roughly 0.35--0.5~bits, below BLOSUM62's 0.56~bits under the same background. This is the behaviour predicted by information theory \citep{altschul1991}\nrf: pairs at twilight-zone identity carry less information per position, and a matrix that expects less is better matched to them.
+
+Neither of the two refinements we introduced made a measurable difference. Capping each family's weight changed only 4 of 210 scores relative to standard clustering at 50\%. This suggests that, after clustering, large Pfam families no longer dominate the counts strongly enough for the cap to matter. Counting only pairs within an identity window placed second on validation but trailed on test. Pfam seed alignments are likely least reliable at the lowest identities, and windowed counting discards the mixture of divergences that clustering retains. We therefore recommend \capsum{} for its validated performance, while noting that standard BLOSUM clustering at 45--50\% on the same data is an equally good choice.
+
+\subsection{Practical use}
+\capsum{} is a standard log-odds matrix with published background frequencies. It can be used in any aligner that reads NCBI-format matrices, and composition-based score adjustment \citep{yu2005}\nrf{} and Karlin--Altschul statistics apply unchanged. Its best gap penalties were lower than BLOSUM62's (open 9 against 12 in parasail units), consistent with its smaller mismatch penalties. Users of other aligners should retune gap penalties, and BLAST+ users need gapped statistical parameters that we have not yet fitted.
+
+\subsection{Limitations}
+The study has five main limitations. First, truth was defined by Pfam clans. Clans are curated with structural and profile evidence, but undetected relationships between clans would count as false positives for all matrices alike. Second, training and test data share Pfam's curation, so a Pfam-trained matrix may be favoured. Holding out whole clans removes known relatives, but confirmation on SCOPe or CATH benchmarks is still needed. Third, PFASUM and MIQS were not compared directly; uncapped Pfam-BLOSUM matrices built here follow the PFASUM approach but are not identical to it. Fourth, the benchmark used exhaustive Smith--Waterman alignment of single domains. Gains may differ inside heuristic search tools, for multi-domain proteins and for profile methods. Fifth, absolute cross-family sensitivity was low for every matrix, so the relative gain in this tier rests on few detections and has a wide confidence interval.
+
+\subsection{Conclusion}
+Under a clan-level split with per-matrix gap tuning, a low-entropy matrix derived from current Pfam data improves on BLOSUM62 for both close and remote homology search. The improvement comes from the data and the choice of entropy rather than from changes to the counting scheme. \capsum{} can replace BLOSUM62 at no extra computational cost wherever a fixed matrix is used, while structure- and embedding-based methods remain necessary for the most distant relationships.
+
+% ===========================================================================
+\section*{Data availability}
+Pfam 39.0 seed alignments and clan assignments are available from the Pfam FTP site at EMBL-EBI. \capsum{} (NCBI format, with B, Z, X and stop scores), its background frequencies, the clan split, the benchmark sequence lists and query identifiers, and the code used to build matrices and run the benchmark are available at \repourl{} \todo{archive a release with a DOI, e.g.\ on Zenodo, and add it here}.
+
+\section*{Funding}
+\todo{To be completed by the authors.}
+
+\section*{Conflict of interest}
+None declared. \todo{Authors to confirm.}
+
+\section*{Software}
+Pfam 39.0 (EMBL-EBI); parasail 1.3.4; Biopython 1.88; MMseqs2 matrix files (VTML80). \todo{Add formal citations for Pfam, parasail and Biopython in the journal's required form.}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+% ===========================================================================
+\clearpage
+\appendix
+\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{table}{0}
+\section*{Supplementary material}
+
+\begin{table}[h]
+\centering
+\caption{The \capsum{} matrix. Scores in half-bits; the matrix is symmetric and only the upper triangle is shown. Recommended gap penalties: open 9, extend 1 (parasail convention).}
+\label{tab:matrix}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{l*{20}{r}}
+\toprule
+ & A & R & N & D & C & Q & E & G & H & I & L & K & M & F & P & S & T & W & Y & V \\
+\midrule
+A & 3 & $-1$ & $-1$ & $-1$ & 0 & 0 & 0 & 0 & $-1$ & $-1$ & $-1$ & $-1$ & 0 & $-1$ & 0 & 1 & 0 & $-2$ & $-2$ & 0 \\
+R &  & 4 & 0 & $-1$ & $-2$ & 1 & 0 & $-1$ & 1 & $-2$ & $-2$ & 2 & $-1$ & $-3$ & $-1$ & 0 & 0 & $-2$ & $-1$ & $-2$ \\
+N &  &  & 4 & 2 & $-2$ & 1 & 0 & 0 & 1 & $-3$ & $-3$ & 1 & $-2$ & $-3$ & $-1$ & 1 & 0 & $-3$ & $-1$ & $-2$ \\
+D &  &  &  & 4 & $-3$ & 0 & 2 & 0 & 0 & $-4$ & $-4$ & 0 & $-3$ & $-4$ & 0 & 0 & 0 & $-4$ & $-3$ & $-3$ \\
+C &  &  &  &  & 9 & $-2$ & $-3$ & $-1$ & $-1$ & $-1$ & $-1$ & $-3$ & 0 & $-1$ & $-3$ & 0 & $-1$ & $-1$ & $-1$ & 0 \\
+Q &  &  &  &  &  & 4 & 1 & $-1$ & 1 & $-2$ & $-2$ & 1 & $-1$ & $-3$ & $-1$ & 0 & 0 & $-2$ & $-2$ & $-2$ \\
+E &  &  &  &  &  &  & 4 & $-1$ & 0 & $-3$ & $-3$ & 1 & $-2$ & $-4$ & $-1$ & 0 & 0 & $-3$ & $-2$ & $-2$ \\
+G &  &  &  &  &  &  &  & 5 & $-1$ & $-3$ & $-3$ & $-1$ & $-2$ & $-3$ & $-1$ & 0 & $-1$ & $-3$ & $-3$ & $-2$ \\
+H &  &  &  &  &  &  &  &  & 6 & $-2$ & $-2$ & 0 & $-1$ & $-1$ & $-1$ & 0 & 0 & $-1$ & 1 & $-2$ \\
+I &  &  &  &  &  &  &  &  &  & 3 & 2 & $-2$ & 1 & 1 & $-2$ & $-2$ & $-1$ & $-1$ & $-1$ & 2 \\
+L &  &  &  &  &  &  &  &  &  &  & 3 & $-2$ & 2 & 1 & $-2$ & $-2$ & $-1$ & $-1$ & $-1$ & 1 \\
+K &  &  &  &  &  &  &  &  &  &  &  & 4 & $-1$ & $-3$ & $-1$ & 0 & 0 & $-3$ & $-2$ & $-2$ \\
+M &  &  &  &  &  &  &  &  &  &  &  &  & 5 & 1 & $-2$ & $-1$ & 0 & $-1$ & 0 & 1 \\
+F &  &  &  &  &  &  &  &  &  &  &  &  &  & 5 & $-3$ & $-2$ & $-2$ & 2 & 3 & 0 \\
+P &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 6 & 0 & $-1$ & $-3$ & $-3$ & $-2$ \\
+S &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 3 & 1 & $-2$ & $-2$ & $-1$ \\
+T &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 3 & $-2$ & $-1$ & 0 \\
+W &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 9 & 2 & $-1$ \\
+Y &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 6 & $-1$ \\
+V &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 3 \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{minipage}{0.95\linewidth}\footnotesize
+Background frequencies (Pfam training set): A 0.081, R 0.055, N 0.042, D 0.055, C 0.013, Q 0.040, E 0.065, G 0.059, H 0.021, I 0.063, L 0.108, K 0.055, M 0.021, F 0.046, P 0.039, S 0.066, T 0.054, W 0.015, Y 0.036, V 0.068.
+\end{minipage}
+\end{table}
+
+\end{document}

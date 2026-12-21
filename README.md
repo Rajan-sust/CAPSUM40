@@ -1,12 +1,8 @@
 # CAPSUM40
 
-**A clan-validated amino acid substitution matrix from Pfam for remote protein homology search**
+**CAPSUM40: A Clan-aware Pfam Substitution Matrix for Remote Protein Homology Search**
 
 CAPSUM40 (clan-held-out, family-capped Pfam SUbstitution Matrix, clustered at 40% identity) is a 20×20 log-odds scoring matrix in half-bits for protein sequence alignment and database search. It was derived from Pfam 39.0 seed alignments with whole Pfam clans held out for validation and testing, so it was never trained on any relative of the test proteins that Pfam recognises.
-
-This repository holds the matrix, the data splits, the code that reproduces every result, and the LaTeX source of the manuscript:
-
-> Raju RS, Rahman MS. CAPSUM40: a clan-validated amino acid substitution matrix from Pfam improves remote homology detection over BLOSUM62. *Manuscript submitted.*
 
 ## Main result
 
@@ -112,10 +108,3 @@ All random steps use fixed seeds (clan split 20261216; sub-sampling 1; benchmark
 - Matrices, data splits, results, figures and manuscript: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Benchmark sequences are taken from Pfam seed alignments, which Pfam releases under CC0.
 
-## Citation
-
-If you use CAPSUM40, please cite the paper above (details in [`CITATION.cff`](CITATION.cff)).
-
-## Contact
-
-Rajan Saha Raju, Department of Computer Science & Engineering and ICT Cell, Shahjalal University of Science and Technology, Sylhet 3114, Bangladesh.
